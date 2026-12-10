@@ -27,11 +27,12 @@ tag may deploy to the environment `npm`.
 
 The workflow stops when a fragment is left, the version has no section in
 `CHANGELOG.md` or an entry exceeds 90 characters. It runs the tests and packs a
-clean build. It checks that the tag names the package version, which must be a stable version, that the tarball
-holds every file of the `exports` map and none of the excluded test files, and
-that a project which installs it can load both runtime entries. Then it
-publishes the tarball and creates the GitHub release from the changelog
-section. A version that is already on npm is skipped.
+clean build. It checks that the tag names the package version, which must be a
+stable version, that the tarball holds every file of the `exports` map and none
+of the excluded test files, and that a project which installs it can load both
+runtime entries. Then it publishes the tarball and creates the GitHub release
+from the changelog section. For a version that is already on npm, it skips the
+publish and still creates a missing GitHub release.
 
 ## Checking a tarball by hand
 

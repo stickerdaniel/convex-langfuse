@@ -168,10 +168,15 @@ jobs:
           npm publish "$TARBALL" --access public --ignore-scripts
           echo "Published @stickerdaniel/convex-langfuse@$VERSION" >> "$GITHUB_STEP_SUMMARY"
 
-  # Runs no repository code: it holds the only write token.
+  # Runs no repository code: it holds the only write token. A rerun for a
+  # version already on npm skips publish and still creates a missing release.
   github-release:
     name: Create the GitHub release
     needs: [pack, publish]
+    if: >-
+      ${{ !cancelled() && needs.pack.result == 'success' &&
+      (needs.publish.result == 'success' || (needs.publish.result == 'skipped'
+      && needs.pack.outputs.publish == 'false')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
