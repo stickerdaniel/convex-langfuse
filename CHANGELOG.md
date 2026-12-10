@@ -1,5 +1,9 @@
 # Changelog
 
+Sections after 0.2.0 come from the fragments in [changelog.d](changelog.d).
+
+<!-- towncrier release notes start -->
+
 ## 0.2.0
 
 ### Added

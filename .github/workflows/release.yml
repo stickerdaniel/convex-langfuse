@@ -26,10 +26,35 @@ jobs:
       version: ${{ steps.pack.outputs.version }}
       sha256: ${{ steps.pack.outputs.sha256 }}
       publish: ${{ steps.pack.outputs.publish }}
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Read the version
+        id: version
+        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+
+      # A leftover fragment, a missing section or an entry over 90 characters
+      # stops the release here, before the tests and the publish job.
+      - name: Check the release notes
+        uses: stickerdaniel/pr-guardrails@4b915d99be86195c99cdd2938a2d6c4dfba84934 # v1.2.0
+        with:
+          check: release-notes
+          release-version: ${{ steps.version.outputs.version }}
+          notes-file: ${{ runner.temp }}/notes.md
+
+      - name: Hand the notes to the release job
+        id: notes
+        run: |
+          set -euo pipefail
+          delimiter="notes-$(openssl rand -hex 16)"
+          {
+            echo "notes<<$delimiter"
+            cat "$RUNNER_TEMP/notes.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Node setup
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -142,3 +167,27 @@ jobs:
           [ "$(sha256sum "$TARBALL" | cut -d' ' -f1)" = "$SHA256" ] || { echo "::error::The tarball differs from the tested one."; exit 1; }
           npm publish "$TARBALL" --access public --ignore-scripts
           echo "Published @stickerdaniel/convex-langfuse@$VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+  # Runs no repository code: it holds the only write token.
+  github-release:
+    name: Create the GitHub release
+    needs: [pack, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      NOTES: ${{ needs.pack.outputs.notes }}
+    steps:
+      - name: Create the GitHub release from the changelog section
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already has a release"
+            exit 0
+          fi
+          printf '%s\n' "$NOTES" >"$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
