@@ -91,6 +91,10 @@ jobs:
           manifest="$(tar -xOzf "$OUT/package.tgz" package/package.json)"
           [ "$(jq -r .name <<<"$manifest")" = "@stickerdaniel/convex-langfuse" ] || fail "Unexpected package name."
           [ "$(jq -r .version <<<"$manifest")" = "$version" ] || fail "Tarball version differs."
+          # npm publish applies the tarball's publishConfig as its own
+          # configuration (registry, proxy, TLS), so only this policy may pass.
+          jq -e '.publishConfig == {"access": "public"}' <<<"$manifest" > /dev/null \
+            || fail "Tarball publishConfig is $(jq -c .publishConfig <<<"$manifest"), expected {\"access\":\"public\"}."
           # Every file the exports map names is in the tarball.
           for file in $(jq -r '.exports | .. | strings' <<<"$manifest" | sort -u); do
             grep -qx "package/${file#./}" "$OUT/files.txt" || fail "The tarball lacks $file."
