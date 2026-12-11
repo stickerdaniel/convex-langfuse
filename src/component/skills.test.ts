@@ -741,14 +741,28 @@ describe("requests", () => {
         : Math.max(Date.now(), other.fullDueAt),
     );
     if (ready === "daily") await t.mutation(internal.skills.tick, {});
-    const before = skillRequests().length;
+    const before = fake.requests.length;
+    const sent = new Promise<void>((resolve) => {
+      fake.fallback = (request) => {
+        resolve();
+        return skills.answer(request);
+      };
+    });
     const at = Date.now();
     await notify(NAME);
-    await run(() => gets(NAME).length === 2);
+    while (
+      fake.requests.length === before &&
+      Date.now() + 100 < at + 2 * SECOND
+    ) {
+      await Promise.race([t.finishInProgressScheduledFunctions(), sent]);
+      await vi.advanceTimersByTimeAsync(100);
+    }
 
-    const first = skillRequests()[before]!;
-    expect(pathOf(first)).not.toBe(`/api/public/skills/${NAME}`);
-    expect(first.at).toBeLessThan(at + 2 * SECOND);
+    expect(fake.requests.slice(before).map(pathOf)).toEqual([
+      ready === "listing"
+        ? "/api/public/skills"
+        : "/api/public/skills/other-skill",
+    ]);
   });
 
   test("urgent names arriving without pause leave the listing and a background name their share", async () => {
