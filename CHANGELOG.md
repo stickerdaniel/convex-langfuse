@@ -4,6 +4,13 @@ Sections after 0.2.0 come from the fragments in [changelog.d](changelog.d).
 
 <!-- towncrier release notes start -->
 
+## 0.2.1 (2026-12-11)
+
+### Bug Fixes
+
+- Releases publish to npm through trusted publishing, with provenance. ([#20](https://github.com/stickerdaniel/convex-langfuse/pull/20))
+
+
 ## 0.2.0
 
 ### Added
