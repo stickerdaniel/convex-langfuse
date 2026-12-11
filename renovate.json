@@ -18,6 +18,7 @@
     {
       "groupName": "Major updates",
       "matchUpdateTypes": ["major"],
+      "matchPackageNames": ["!stickerdaniel/pr-guardrails"],
       "automerge": false
     },
     {
