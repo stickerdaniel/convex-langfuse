@@ -20,12 +20,12 @@ interface Job {
   steps?: Step[];
 }
 
-const { jobs } = parseYaml(
+const { permissions, jobs } = parseYaml(
   readFileSync(
     path.resolve(import.meta.dirname, "../.github/workflows/release.yml"),
     "utf8",
   ),
-) as { jobs: Record<string, Job> };
+) as { permissions?: Record<string, string>; jobs: Record<string, Job> };
 const pack = jobs.pack!;
 const release = jobs["github-release"]!;
 const PIN = /^stickerdaniel\/pr-guardrails@([0-9a-f]{40})$/u;
@@ -42,10 +42,11 @@ describe("GitHub release", () => {
   });
 
   it("gives only the release job contents: write, after the publish", () => {
+    expect(permissions).toEqual({ contents: "read" });
     expect(release.permissions).toEqual({ contents: "write" });
     expect(release.needs).toEqual(["pack", "publish"]);
     const writers = Object.entries(jobs).filter(
-      ([, job]) => job.permissions?.contents === "write",
+      ([, job]) => (job.permissions ?? permissions)?.contents === "write",
     );
     expect(writers.map(([id]) => id)).toEqual(["github-release"]);
   });
